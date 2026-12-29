@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>🎾 テニス部あるあるおみくじ</title>
+  <style>
+    :root {
+      --court-green: #1e6f3d;
+      --court-dark: #15522c;
+      --ball-yellow: #d9ff00;
+      --ball-border: #b5d600;
+      --accent-orange: #ff6b35;
+      --text-main: #222222;
+      --text-sub: #555555;
+      --card-bg: #ffffff;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+      background-color: var(--court-green);
+      /* テニスコート風のライン背景 */
+      background-image:
+        linear-gradient(to right, rgba(255,255,255,0.18) 2px, transparent 2px),
+        linear-gradient(to bottom, rgba(255,255,255,0.18) 2px, transparent 2px);
+      background-size: 80px 120px;
+      background-position: center center;
+      color: var(--text-main);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow-x: hidden;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 460px;
+      min-height: 100dvh;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    /* ヘッダー */
+    header {
+      text-align: center;
+      color: #ffffff;
+      padding: 8px 0 12px;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
+    }
+
+    .badge-top {
+      display: inline-block;
+      background: rgba(0, 0, 0, 0.25);
+      border: 1.5px solid rgba(255, 255, 255, 0.5);
+      border-radius: 999px;
+      padding: 3px 12px;
+      font-size: 12px;
+      font-weight: bold;
+      letter-spacing: 0.05em;
+      margin-bottom: 6px;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 24px;
+      line-height: 1.3;
+    }
+
+    .header-sub {
+      margin: 4px 0 0;
+      font-size: 13px;
+      opacity: 0.9;
+    }
+
+    /* メインカード */
+    .main-card {
+      background: var(--card-bg);
+      border-radius: 24px;
+      padding: 22px 18px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+      border: 4px solid #ffffff;
+      position: relative;
+      overflow: hidden;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    /* トップ画面（初期状態） */
+    .start-view {
+      text-align: center;
+      padding: 10px 0;
+    }
+
+    .ball-stage {
+      height: 150px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      margin-bottom: 12px;
+    }
+
+    .tennis-ball-svg {
+      width: 96px;
+      height: 96px;
+      filter: drop-shadow(0 8px 10px rgba(0,0,0,0.18));
+      animation: floatBall 2.2s ease-in-out infinite;
+    }
+
+    .ball-shadow {
+      width: 68px;
+      height: 14px;
+      background: rgba(0, 0, 0, 0.14);
+      border-radius: 50%;
+      margin-top: 12px;
+      animation: shadowScale 2.2s ease-in-out infinite;
+    }
+
+    @keyframes floatBall {
+      0%, 100% { transform: translateY(0) rotate(-8deg); }
+      50% { transform: translateY(-16px) rotate(8deg); }
+    }
+
+    @keyframes shadowScale {
+      0%, 100% { transform: scale(1); opacity: 0.8; }
+      50% { transform: scale(0.75); opacity: 0.4; }
+    }
+
+    .start-msg {
+      font-size: 16px;
+      font-weight: bold;
+      color: var(--text-main);
+      margin: 0 0 8px;
+    }
+
+    .start-desc {
+      font-size: 13px;
+      color: var(--text-sub);
+      margin: 0 0 22px;
+      line-height: 1.5;
+    }
+
+    /* おみくじボタン */
+    .btn-draw {
+      width: 100%;
+      padding: 16px 20px;
+      font-size: 18px;
+      font-weight: 800;
+      color: #164a28;
+      background: linear-gradient(180deg, #e5ff3b 0%, #c8ee00 100%);
+      border: 3px solid #9ab800;
+      border-radius: 999px;
+      box-shadow: 0 6px 0 #8ca800, 0 10px 18px rgba(0,0,0,0.18);
+      cursor: pointer;
+      transition: transform 0.08s, box-shadow 0.08s;
+      touch-action: manipulation;
+      font-family: inherit;
+    }
+
+    .btn-draw:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #8ca800, 0 4px 10px rgba(0,0,0,0.18);
+    }
+
+    /* 抽選アニメーション中 */
+    .loading-view {
+      display: none;
+      text-align: center;
+      padding: 40px 10px;
+    }
+
+    .rally-ball {
+      width: 84px;
+      height: 84px;
+      animation: smashSpin 0.45s linear infinite;
+    }
+
+    @keyframes smashSpin {
+      0% { transform: translateY(0) scale(1) rotate(0deg); }
+      25% { transform: translateY(-28px) scale(1.1) rotate(90deg); }
+      50% { transform: translateY(0) scale(0.95) rotate(180deg); }
+      75% { transform: translateY(-18px) scale(1.05) rotate(270deg); }
+      100% { transform: translateY(0) scale(1) rotate(360deg); }
+    }
+
+    .loading-text {
+      margin-top: 22px;
+      font-size: 17px;
+      font-weight: bold;
+      color: var(--court-green);
+      animation: pulseText 0.6s ease-in-out infinite alternate;
+    }
+
+    @keyframes pulseText {
+      from { opacity: 0.6; }
+      to { opacity: 1; }
+    }
+
+    /* 結果表示画面 */
+    .result-view {
+      display: none;
+      animation: popIn 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.92) translateY(10px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .fortune-header {
+      text-align: center;
+      padding-bottom: 14px;
+      border-bottom: 2px dashed #e2e8f0;
+      margin-bottom: 14px;
+    }
+
+    .fortune-label {
+      display: inline-block;
+      padding: 6px 22px;
+      border-radius: 999px;
+      color: #ffffff;
+      font-size: 26px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+      margin-bottom: 6px;
+    }
+
+    .fortune-sub {
+      font-size: 14px;
+      font-weight: bold;
+      color: var(--text-sub);
+    }
+
+    .new-badge {
+      display: inline-block;
+      background: #ff3b30;
+      color: #fff;
+      font-size: 11px;
+      font-weight: bold;
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+
+    /* あるあるボックス */
+    .aruaru-box {
+      background: #f4fbf6;
+      border: 2px solid #cbe8d4;
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .aruaru-tag {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: bold;
+      color: var(--court-green);
+      margin-bottom: 6px;
+    }
+
+    .aruaru-title {
+      font-size: 17px;
+      font-weight: 800;
+      margin: 0 0 6px;
+      color: #113c21;
+    }
+
+    .aruaru-text {
+      font-size: 14.5px;
+      line-height: 1.6;
+      margin: 0;
+      color: #2d3748;
+    }
+
+    /* ラッキー情報 */
+    .lucky-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .lucky-item {
+      background: #fffbeb;
+      border: 1.5px solid #fde68a;
+      border-radius: 12px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .lucky-title {
+      font-size: 11px;
+      font-weight: bold;
+      color: #b45309;
+      margin-bottom: 4px;
+    }
+
+    .lucky-val {
+      font-size: 13px;
+      font-weight: bold;
+      color: #333;
+      line-height: 1.35;
+    }
+
+    .advice-box {
+      background: #f8fafc;
+      border-left: 4px solid var(--court-green);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: #334155;
+      margin-bottom: 16px;
+    }
+
+    .advice-box strong {
+      color: var(--court-green);
+    }
+
+    /* 結果画面のボタン群 */
+    .action-buttons {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .btn-sub-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn-secondary {
+      padding: 12px 10px;
+      font-size: 13.5px;
+      font-weight: bold;
+      border-radius: 14px;
+      border: 2px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      cursor: pointer;
+      font-family: inherit;
+      touch-action: manipulation;
+    }
+
+    .btn-secondary:active {
+      background: #f1f5f9;
+    }
+
+    .btn-copy {
+      border-color: #38bdf8;
+      color: #0284c7;
+      background: #f0f9ff;
+    }
+
+    /* フッター＆図鑑バー */
+    .footer-bar {
+      margin-top: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(0, 0, 0, 0.25);
+      border-radius: 16px;
+      padding: 10px 14px;
+      color: #ffffff;
+      font-size: 13px;
+    }
+
+    .collection-status {
+      font-weight: bold;
+    }
+
+    .btn-zukan {
+      background: #ffffff;
+      color: var(--court-dark);
+      border: none;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 12.5px;
+      font-weight: bold;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    /* 図鑑モーダル */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-content {
+      background: #ffffff;
+      width: 100%;
+      max-width: 440px;
+      max-height: 82dvh;
+      border-radius: 22px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      animation: popIn 0.25s ease-out;
+    }
+
+    .modal-header {
+      background: var(--court-green);
+      color: #ffffff;
+      padding: 14px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-header h2 {
+      margin: 0;
+      font-size: 17px;
+    }
+
+    .btn-close {
+      background: rgba(255, 255, 255, 0.2);
+      border: none;
+      color: #ffffff;
+      font-size: 18px;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    .modal-body {
+      padding: 14px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .zukan-item {
+      border: 1.5px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 10px 12px;
+      background: #ffffff;
+    }
+
+    .zukan-item.locked {
+      background: #f8fafc;
+      color: #94a3b8;
+      border-style: dashed;
+    }
+
+    .zukan-item-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: bold;
+      margin-bottom: 4px;
+    }
+
+    .zukan-item-title {
+      font-size: 14.5px;
+      font-weight: bold;
+      margin-bottom: 3px;
+    }
+
+    .zukan-item-desc {
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: #475569;
+    }
+
+    /* トースト通知 */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(15, 23, 42, 0.9);
+      color: #ffffff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: bold;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s;
+      z-index: 200;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-container">
+  <header>
+    <div class="badge-top">中学生テニス部限定！？</div>
+    <h1>🎾 テニス部あるあるおみくじ</h1>
+    <p class="header-sub">今日の部活の運勢と共感ネタを占おう！</p>
+  </header>
+
+  <main class="main-card">
+    <!-- スタート画面 -->
+    <div id="startView" class="start-view">
+      <div class="ball-stage">
+        <svg class="tennis-ball-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="50" cy="50" r="46" fill="#d9ff00" stroke="#9eb800" stroke-width="3"/>
+          <path d="M 18 18 C 42 40, 42 60, 18 82" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>
+          <path d="M 82 18 C 58 40, 58 60, 82 82" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>
+        </svg>
+        <div class="ball-shadow"></div>
+      </div>
+      <p class="start-msg">今日のテニス運をサーブで占う！</p>
+      <p class="start-desc">
+        部活の前や休憩時間にタップしてみよう。<br>
+        全20種類の「あるある」をコンプリートできるかな？
+      </p>
+      <button class="btn-draw" onclick="drawOmikuji()">おみくじを引く！</button>
+    </div>
+
+    <!-- 抽選アニメーション画面 -->
+    <div id="loadingView" class="loading-view">
+      <svg class="rally-ball" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="50" cy="50" r="46" fill="#d9ff00" stroke="#9eb800" stroke-width="3"/>
+        <path d="M 18 18 C 42 40, 42 60, 18 82" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>
+        <path d="M 82 18 C 58 40, 58 60, 82 82" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>
+      </svg>
+      <p class="loading-text">ナイスサーブ！運命を判定中…</p>
+    </div>
+
+    <!-- 結果画面 -->
+    <div id="resultView" class="result-view">
+      <div class="fortune-header">
+        <div id="fortuneLabel" class="fortune-label">大吉</div>
+        <div class="fortune-sub">
+          <span id="fortuneSub">エース連発レベル</span>
+          <span id="newBadge" class="new-badge" style="display:none;">NEW!</span>
+        </div>
+      </div>
+
+      <div class="aruaru-box">
+        <div class="aruaru-tag">
+          <span id="aruaruNo">あるある No.01</span>
+          <span id="empathyStars">共感度 ★★★★★</span>
+        </div>
+        <h2 id="aruaruTitle" class="aruaru-title">タイトル</h2>
+        <p id="aruaruText" class="aruaru-text">本文</p>
+      </div>
+
+      <div class="lucky-grid">
+        <div class="lucky-item">
+          <div class="lucky-title">⚡ ラッキーショット</div>
+          <div id="luckyShot" class="lucky-val">-</div>
+        </div>
+        <div class="lucky-item">
+          <div class="lucky-title">🎒 ラッキーアイテム</div>
+          <div id="luckyItem" class="lucky-val">-</div>
+        </div>
+      </div>
+
+      <div class="advice-box">
+        <strong>📣 今日の一言：</strong><span id="adviceText">-</span>
+      </div>
+
+      <div class="action-buttons">
+        <button class="btn-draw" onclick="drawOmikuji()">もう一回引く！</button>
+        <div class="btn-sub-row">
+          <button class="btn-secondary btn-copy" onclick="copyResult()">📋 友達に送る</button>
+          <button class="btn-secondary" onclick="backToTop()">🏠 トップへ</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer-bar">
+    <div class="collection-status">
+      📖 集めたあるある：<span id="collectedCount">0</span> / 20
+    </div>
+    <button class="btn-zukan" onclick="openZukan()">図鑑を見る</button>
+  </footer>
+</div>
+
+<!-- 図鑑モーダル -->
+<div id="zukanModal" class="modal-overlay" onclick="closeZukanOnOverlay(event)">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2>📖 テニス部あるある図鑑</h2>
+      <button class="btn-close" onclick="closeZukan()">×</button>
+    </div>
+    <div id="zukanList" class="modal-body"></div>
+  </div>
+</div>
+
+<!-- トースト -->
+<div id="toast" class="toast">コピーしました！LINEなどに貼ってね</div>
+
+<script>
+  // テニス部あるあるデータベース（全20種）
+  const omikujiData = [
+    {
+      id: 1,
+      fortune: "超大吉",
+      fortuneSub: "全国レベル！？ゾーン突入",
+      color: "#f59e0b",
+      title: "新品グリップの魔法",
+      text: "新しいグリップテープを巻き替えた直後の練習、なぜかいつもの1.5倍くらい球が走って自分めっちゃ上手くなった気がする。",
+      luckyShot: "ラインぎりぎりのストレート",
+      luckyItem: "新品のウェットグリップ",
+      advice: "道具へのこだわりが神プレーを呼ぶ日！練習後のラケット掃除も丁寧にやろう。",
+      empathy: "★★★★★"
+    },
+    {
+      id: 2,
+      fortune: "大吉",
+      fortuneSub: "ネットの神様が味方！",
+      color: "#ef4444",
+      title: "気まずいネットインのガッツポーズ",
+      text: "打った球がネットに当たって相手コートにポトッと落ちた時、一応「すみません…」と手を上げつつ、心の中では全力でガッツポーズしている。",
+      luckyShot: "ネットすれすれのドロップ",
+      luckyItem: "リストバンド",
+      advice: "ラッキーなポイントが連続する予感。どんなボールも諦めずに追いかけてみて！",
+      empathy: "★★★★★"
+    },
+    {
+      id: 3,
+      fortune: "大吉",
+      fortuneSub: "集中力マックス！",
+      color: "#ef4444",
+      title: "先輩の「あと1本！」詐欺",
+      text: "先輩や先生の「ラストあと1本！」が絶対に1本で終わらない。「今のはカウントなし！」「気持ち入ってるやつ1本！」で結局あと5本くらい打つ。",
+      luckyShot: "気合のフォアハンド",
+      luckyItem: "大きめの水筒",
+      advice: "しんどい時こそ一番大きな声を出すと、先生や先輩からの評価が爆上がりするよ！",
+      empathy: "★★★★★"
+    },
+    {
+      id: 4,
+      fortune: "中吉",
+      fortuneSub: "リズム感バッチリ！",
+      color: "#10b981",
+      title: "声出しの謎の省略現象",
+      text: "練習中に「ファイト！」と声を出し続けていたら、だんだん疲れて「ァイト！」「イッ！」みたいに謎の短い叫び声に進化する。",
+      luckyShot: "テンポの良いボレー",
+      luckyItem: "塩分チャージタブレット",
+      advice: "まずは自分の声でコートを明るくしよう！リズムが整えばミスも激減するはず。",
+      empathy: "★★★★★"
+    },
+    {
+      id: 5,
+      fortune: "中吉",
+      fortuneSub: "ペアとの絆が深まる日",
+      color: "#10b981",
+      title: "究極のお見合いボール",
+      text: "ダブルスの試合中、センターに緩いボールが飛んできた瞬間「そっちでしょ！」「いやお前だろ！」と無言で譲り合って、2人の真ん中にポトリと落ちる。",
+      luckyShot: "ポーチボレー",
+      luckyItem: "お揃いのキーホルダー",
+      advice: "今日は「俺が取る！」の積極的な声かけが勝利のカギ。ペアとハイタッチを増やそう！",
+      empathy: "★★★★★"
+    },
+    {
+      id: 6,
+      fortune: "中吉",
+      fortuneSub: "運気急上昇中！",
+      color: "#10b981",
+      title: "球拾いバトルの小さな勝利",
+      text: "みんなでボール拾いをしていて、自分のカゴや手に人よりたくさんボールが集まると「よし、仕事してる感出た」とちょっと誇らしい。",
+      luckyShot: "深いロブ",
+      luckyItem: "ボールバッグ（カゴ）",
+      advice: "地道なサポートが巡り巡って良い運を運んでくる日。見えない所での頑張りが光る！",
+      empathy: "★★★★☆"
+    },
+    {
+      id: 7,
+      fortune: "吉",
+      fortuneSub: "堅実なプレーが光る日",
+      color: "#3b82f6",
+      title: "無限に出てくるオムニの砂",
+      text: "オムニコートで練習した日の帰り、靴を脱いだら靴下の中からも、なんならラケットバッグの底からも一生分の砂が出てくる。",
+      luckyShot: "スライス回転のサーブ",
+      luckyItem: "替えのソックス",
+      advice: "足元が滑りやすいかも？ステップを細かく踏むことを意識すると安定感バツグン！",
+      empathy: "★★★★★"
+    },
+    {
+      id: 8,
+      fortune: "吉",
+      fortuneSub: "落ち着いていこう！",
+      color: "#3b82f6",
+      title: "アップ？ダウン？ラケット回し",
+      text: "試合前のトスでラケットを回した時、毎回「えっと、Pが上だから…アップで合ってるっけ？」と一瞬だけルールに迷う。",
+      luckyShot: "クロスへの確実な返球",
+      luckyItem: "エッジガードテープ",
+      advice: "焦らず落ち着いて深呼吸。最初の1ゲームを取れれば、そのまま波に乗れるよ！",
+      empathy: "★★★★☆"
+    },
+    {
+      id: 9,
+      fortune: "吉",
+      fortuneSub: "五感が冴えてる！",
+      color: "#3b82f6",
+      title: "新品ボール缶の匂いフェチ",
+      text: "試合前などに新しいボールの缶を「プシュッ！」と開けた時の音と、あの独特のゴムの匂いがなんだか好きでつい嗅いでしまう。",
+      luckyShot: "スピンのかかったトップ打ち",
+      luckyItem: "消臭・制汗シート",
+      advice: "新鮮な気持ちで練習に臨めそう！いつもと違う練習メニューにチャレンジしてみよう。",
+      empathy: "★★★★☆"
+    },
+    {
+      id: 10,
+      fortune: "吉",
+      fortuneSub: "成長のチャンス！",
+      color: "#3b82f6",
+      title: "安全ピンサーブ発動",
+      text: "1本目のファーストサーブを勢いよく打ってネットにかけた瞬間、2本目はダブルフォルトが怖すぎて「ふわっ」とした山なりサーブになる。",
+      luckyShot: "コースを狙ったセカンドサーブ",
+      luckyItem: "お気に入りのタオル",
+      advice: "入れにいく時ほどしっかり振り抜こう！自信を持って打てばちゃんと入るよ。",
+      empathy: "★★★★★"
+    },
+    {
+      id: 11,
+      fortune: "小吉",
+      fortuneSub: "コツコツ努力が実る日",
+      color: "#8b5cf6",
+      title: "テニス部特有の靴下焼け",
+      text: "夏になると、半袖と短パンと靴下の境目がくっきり日焼けして、お風呂に入るたびに「これ夏休みの宿題より目立つな」と思う。",
+      luckyShot: "スマッシュ",
+      luckyItem: "日焼け止め＆スポーツドリンク",
+      advice: "頑張った証が自信になる日！こまめな水分補給だけは絶対に忘れないでね。",
+      empathy: "★★★★★"
+    },
+    {
+      id: 12,
+      fortune: "小吉",
+      fortuneSub: "周囲をよく見て動こう",
+      color: "#8b5cf6",
+      title: "ガット断裂の瞬間",
+      text: "練習中に誰かのラケットのガットが「バチィン！！」と切れた瞬間、コートにいる全員の動きが一瞬止まって音の方を振り返る。",
+      luckyShot: "スイートスポットでのミート",
+      luckyItem: "ラケットケース",
+      advice: "今日は道具の点検をしておこう。ガットの緩みやグリップの汚れチェックが吉！",
+      empathy: "★★★★☆"
+    },
+    {
+      id: 13,
+      fortune: "小吉",
+      fortuneSub: "体力がモノを言う日！",
+      color: "#8b5cf6",
+      title: "雨の日の室内練が一番キツい",
+      text: "「今日は雨だからテニスできない〜ラッキー！」と思ってたら、廊下ダッシュと筋トレ地獄が始まって外で打つより100倍疲れる。",
+      luckyShot: "フットワークを活かしたレシーブ",
+      luckyItem: "室内履き（体育館シューズ）",
+      advice: "地道なフットワークや体幹トレが次の試合で必ず活きる！今日は足腰を信じよう。",
+      empathy: "★★★★★"
+    },
+    {
+      id: 14,
+      fortune: "小吉",
+      fortuneSub: "自然を味方につけろ！",
+      color: "#8b5cf6",
+      title: "強風ロブの魔球化",
+      text: "風が強い日のコートでは、普通のロブが途中で急に止まったり横に曲がったりして、魔球みたいな軌道になり「風エグっ！」と叫ぶ。",
+      luckyShot: "低めのライナー性ショット",
+      luckyItem: "キャップ（帽子）やサンバイザー",
+      advice: "環境の変化にすぐ対応できる人が勝つ！風向きを計算に入れてプレーしてみよう。",
+      empathy: "★★★★☆"
+    },
+    {
+      id: 15,
+      fortune: "末吉",
+      fortuneSub: "マイペースに楽しもう",
+      color: "#ec4899",
+      title: "ラケットバッグ通学の貫禄",
+      text: "背中にデカいラケットバッグを背負って自転車に乗ったり歩いたりしていると、ちょっと強い選手になった気分になるが、狭い道でめっちゃ引っかかる。",
+      luckyShot: "バックハンドのクロス",
+      luckyItem: "リュック用キーホルダー",
+      advice: "帰り道は安全運転＆荷物に注意！明日の準備を早めに済ませると運気アップ。",
+      empathy: "★★★★☆"
+    },
+    {
+      id: 16,
+      fortune: "末吉",
+      fortuneSub: "初心を思い出そう！",
+      color: "#ec4899",
+      title: "1年生の時の素振りマラソン",
+      text: "入部したての頃はボールをほとんど打たせてもらえず、ひたすらコートの端で素振りと声出しと球拾いをしていた記憶がふと蘇る。",
+      luckyShot: "基本に忠実なストローク",
+      luckyItem: "部活ノート（メモ帳）",
+      advice: "上手くいかない時は基本のフォームに戻るべし！素振り10回で感覚を取り戻そう。",
+      empathy: "★★★★☆"
+    },
+    {
+      id: 17,
+      fortune: "末吉",
+      fortuneSub: "油断大敵のサイン！",
+      color: "#ec4899",
+      title: "お湯になるスポーツドリンク",
+      text: "夏の午後、朝に凍らせてきたはずのスポーツドリンクがいつの間にかぬるま湯になっていて、飲んだ瞬間にちょっと切ない気持ちになる。",
+      luckyShot: "緩急をつけたショートボール",
+      luckyItem: "保冷剤・氷",
+      advice: "小さな油断がミスにつながるかも。水分の準備もプレーの準備も万全にしよう！",
+      empathy: "★★★★☆"
+    },
+    {
+      id: 18,
+      fortune: "大吉",
+      fortuneSub: "奇跡のスーパープレー！？",
+      color: "#ef4444",
+      title: "顧問の鬼コースノック",
+      text: "先生やコーチの「はい次！」の球出しが絶妙に届きそうで届かないギリギリのコースばかり飛んできて、必死に追いかけてたら謎のスーパーショットが出る。",
+      luckyShot: "ランニングショット",
+      luckyItem: "テニスシューズの予備紐",
+      advice: "限界のもう一歩先に成長がある！今日は届かないと思った球にもラケットを伸ばそう。",
+      empathy: "★★★★☆"
+    },
+    {
+      id: 19,
+      fortune: "吉",
+      fortuneSub: "チームワーク抜群！",
+      color: "#3b82f6",
+      title: "試合後の謎の反省会ラーメン欲",
+      text: "練習試合や大会が全部終わったあと、めちゃくちゃ疲れているはずなのに、友達と「帰りマック寄る？」「ラーメン食いたい！」と急に元気になる。",
+      luckyShot: "前衛のブロックボレー",
+      luckyItem: "小銭入れ（おこづかい）",
+      advice: "友達との楽しい時間が最高のエネルギー！練習後はしっかり食べてしっかり寝よう。",
+      empathy: "★★★★☆"
+    },
+    {
+      id: 20,
+      fortune: "神吉",
+      fortuneSub: "伝説が生まれる予感…！",
+      color: "#d97706",
+      title: "「今の動画撮っといてほしかった！」",
+      text: "練習中に一生に一度出るかどうかのスーパープレー（股抜きショットや超絶アングルなど）が奇跡的に決まった時に限って、誰も見ていない。",
+      luckyShot: "思い切ったウィニングショット",
+      luckyItem: "ミサンガ・お守り",
+      advice: "今日は迷わず思い切り振っていこう！誰が見ていなくても、あなたの努力とセンスは本物だ！",
+      empathy: "★★★★★"
+    }
+  ];
+
+  const STORAGE_KEY = "tennis_aruaru_collected_v1";
+  let collectedIds = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+  let lastDrawnId = null;
+  let currentResult = null;
+
+  // 初期表示更新
+  updateCollectionCount();
+
+  function drawOmikuji() {
+    const startView = document.getElementById("startView");
+    const loadingView = document.getElementById("loadingView");
+    const resultView = document.getElementById("resultView");
+
+    startView.style.display = "none";
+    resultView.style.display = "none";
+    loadingView.style.display = "block";
+
+    // 直前と同じ結果が出ないように抽選
+    setTimeout(() => {
+      let candidates = omikujiData.filter(item => item.id !== lastDrawnId);
+      const picked = candidates[Math.floor(Math.random() * candidates.length)];
+      lastDrawnId = picked.id;
+      currentResult = picked;
+
+      const isNew = !collectedIds.includes(picked.id);
+      if (isNew) {
+        collectedIds.push(picked.id);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(collectedIds));
+        updateCollectionCount();
+      }
+
+      renderResult(picked, isNew);
+
+      loadingView.style.display = "none";
+      resultView.style.display = "block";
+    }, 850);
+  }
+
+  function renderResult(item, isNew) {
+    const label = document.getElementById("fortuneLabel");
+    label.textContent = item.fortune;
+    label.style.background = item.color;
+
+    document.getElementById("fortuneSub").textContent = item.fortuneSub;
+    document.getElementById("newBadge").style.display = isNew ? "inline-block" : "none";
+
+    document.getElementById("aruaruNo").textContent = `あるある No.${String(item.id).padStart(2, "0")}`;
+    document.getElementById("empathyStars").textContent = `共感度 ${item.empathy}`;
+    document.getElementById("aruaruTitle").textContent = item.title;
+    document.getElementById("aruaruText").textContent = item.text;
+
+    document.getElementById("luckyShot").textContent = item.luckyShot;
+    document.getElementById("luckyItem").textContent = item.luckyItem;
+    document.getElementById("adviceText").textContent = item.advice;
+  }
+
+  function backToTop() {
+    document.getElementById("resultView").style.display = "none";
+    document.getElementById("startView").style.display = "block";
+  }
+
+  function updateCollectionCount() {
+    document.getElementById("collectedCount").textContent = collectedIds.length;
+  }
+
+  // シェア用コピー
+  function copyResult() {
+    if (!currentResult) return;
+    const shareText =
+      `🎾テニス部あるあるおみくじ🎾\n` +
+      `【運勢】${currentResult.fortune}（${currentResult.fortuneSub}）\n` +
+      `【今日のあるある】${currentResult.title}\n` +
+      `${currentResult.text}\n` +
+      `⚡ラッキーショット：${currentResult.luckyShot}\n` +
+      `（図鑑コンプ：${collectedIds.length}/${omikujiData.length}）`;
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(shareText).then(() => {
+        showToast("コピーしました！LINEなどに貼ってね");
+      }).catch(() => {
+        fallbackCopy(shareText);
+      });
+    } else {
+      fallbackCopy(shareText);
+    }
+  }
+
+  function fallbackCopy(text) {
+    const textarea = document.createElement("textarea");
+    textarea.value = text;
+    textarea.style.position = "fixed";
+    textarea.style.opacity = "0";
+    document.body.appendChild(textarea);
+    textarea.select();
+    try {
+      document.execCommand("copy");
+      showToast("コピーしました！LINEなどに貼ってね");
+    } catch (e) {
+      showToast("コピーに失敗しました");
+    }
+    document.body.removeChild(textarea);
+  }
+
+  function showToast(msg) {
+    const toast = document.getElementById("toast");
+    toast.textContent = msg;
+    toast.classList.add("show");
+    setTimeout(() => {
+      toast.classList.remove("show");
+    }, 2200);
+  }
+
+  // 図鑑モーダル
+  function openZukan() {
+    const list = document.getElementById("zukanList");
+    list.innerHTML = "";
+
+    omikujiData.forEach(item => {
+      const unlocked = collectedIds.includes(item.id);
+      const div = document.createElement("div");
+      div.className = "zukan-item" + (unlocked ? "" : " locked");
+
+      if (unlocked) {
+        div.innerHTML = `
+          <div class="zukan-item-head">
+            <span>No.${String(item.id).padStart(2, "0")}</span>
+            <span style="color:${item.color};">${item.fortune}</span>
+          </div>
+          <div class="zukan-item-title">${item.title}</div>
+          <div class="zukan-item-desc">${item.text}</div>
+        `;
+      } else {
+        div.innerHTML = `
+          <div class="zukan-item-head">
+            <span>No.${String(item.id).padStart(2, "0")}</span>
+            <span>？？？</span>
+          </div>
+          <div class="zukan-item-title">まだ見つけていないあるある</div>
+          <div class="zukan-item-desc">おみくじを引いてアンロックしよう！</div>
+        `;
+      }
+      list.appendChild(div);
+    });
+
+    document.getElementById("zukanModal").classList.add("open");
+  }
+
+  function closeZukan() {
+    document.getElementById("zukanModal").classList.remove("open");
+  }
+
+  function closeZukanOnOverlay(e) {
+    if (e.target.id === "zukanModal") {
+      closeZukan();
+    }
+  }
+</script>
+</body>
+</html>
